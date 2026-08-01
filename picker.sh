@@ -46,13 +46,13 @@ if command -v fzf >/dev/null; then
   choice=$(
     {
       wt list --format=json 2>/dev/null \
-        | jq -r '.[] | select(.branch != null) | .branch'
+        | jq -r '.items[] | select(.branch != null) | .branch'
       # Drop origin/HEAD: its short form is bare "origin", so filter on the full
       # refname (refs/remotes/origin/HEAD) instead, then emit the short name.
       git for-each-ref --format='%(refname) %(refname:short)' "${branch_refs[@]}" 2>/dev/null \
         | awk '$1 !~ /\/HEAD$/ {print $2}'
     } | LC_ALL=C sort -u \
-      | fzf --print-query --reverse --info=inline --border=rounded --margin=20%,30% \
+      | fzf --print-query --reverse --info=inline\
             --prompt='worktree ❯ ' \
             --header="↵ on a match → switch · type a new name + ↵ → create from ${create_base_label} · esc → cancel"
   )
@@ -119,7 +119,7 @@ fi
 wtpath=$(printf '%s\n' "$result" | jq -r '.path // empty' 2>/dev/null)
 if [[ -z $wtpath ]]; then
   wtpath=$(wt list --format=json 2>/dev/null \
-    | jq -r --arg b "$name" '.[] | select(.branch == $b and .kind == "worktree") | .path' \
+    | jq -r --arg b "$name" '.items[] | select(.branch == $b and .kind == "worktree") | .path' \
     | head -n1)
 fi
 if [[ -z $wtpath ]]; then
